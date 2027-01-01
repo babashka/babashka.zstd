@@ -12,7 +12,7 @@ Add the library to `bb.edn` or `deps.edn`:
 {:deps {org.babashka/zstd {:mvn/version "0.1.0"}}}
 ```
 
-This library requires babashka 1.13.232 or newer, or JDK 25 or newer. On the
+This library requires babashka 1.13.233 or newer, or JDK 25 or newer. On the
 JVM, start with `--enable-native-access=ALL-UNNAMED`.
 
 On first use, [babashka.artifact](https://github.com/babashka/babashka.artifact)

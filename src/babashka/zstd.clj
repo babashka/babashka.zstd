@@ -54,10 +54,10 @@
 (def ^:private stream-buffer-size 32768)
 (def ^:private block-size 131072)
 
-;; offsets in ZSTD_inBuffer and ZSTD_outBuffer
-(def ^:private size-offset 8)
-(def ^:private pos-offset 16)
-(def ^:private buffer-struct-size 24)
+;; ZSTD_inBuffer and ZSTD_outBuffer
+(def ^:private buffer [:struct [[:data :pointer] [:size :size_t] [:pos :size_t]]])
+(def ^:private size-place (ffi/place buffer :size))
+(def ^:private pos-place (ffi/place buffer :pos))
 
 (defn- error-name
   "Returns the libzstd error name for result, or nil if result is not an error."
@@ -116,10 +116,8 @@
       (configure ctx)
       (let [src (ffi/alloc arena stream-buffer-size)
             dst (ffi/alloc arena stream-buffer-size)
-            in (ffi/alloc arena buffer-struct-size 8)
-            out (ffi/alloc arena buffer-struct-size 8)]
-        (ffi/write in :pointer src)
-        (ffi/write out :pointer dst)
+            in (ffi/alloc-from arena buffer {:data src})
+            out (ffi/alloc-from arena buffer {:data dst})]
         {:ctx ctx :src src :dst dst :in in :out out
          :lock lock :live? live? :free! (fn [] (free! ctx))})
       (catch Throwable e
@@ -127,15 +125,15 @@
         (throw e)))))
 
 (defn- set-input! [in size]
-  (ffi/write in :size_t size size-offset)
-  (ffi/write in :size_t 0 pos-offset))
+  (ffi/write in size-place size)
+  (ffi/write in pos-place 0))
 
 (defn- input-left? [in]
-  (< (long (ffi/read in :size_t pos-offset)) (long (ffi/read in :size_t size-offset))))
+  (< (long (ffi/read in pos-place)) (long (ffi/read in size-place))))
 
 (defn- set-output! [out size]
-  (ffi/write out :size_t size size-offset)
-  (ffi/write out :size_t 0 pos-offset))
+  (ffi/write out size-place size)
+  (ffi/write out pos-place 0))
 
 ;; copies twice, see https://github.com/babashka/ffi/issues/62
 (defn- write-slice! [src ^bytes bs off n]
@@ -176,10 +174,9 @@
      (try
        (set-compress-opts ctx opts)
        (with-open [arena (ffi/confined-arena)]
-         (let [src (ffi/alloc arena (max 1 size))
+         (let [src (ffi/alloc-from arena [:array :byte] bs)
                bound (check (c-compress-bound size))
                dst (ffi/alloc arena bound)]
-           (ffi/write-array src :byte bs)
            (ffi/read-array dst :byte (check (c-compress2 ctx dst bound src size)))))
        (finally (c-free-cctx ctx))))))
 
@@ -218,7 +215,7 @@
                  (loop []
                    (set-output! out-struct stream-buffer-size)
                    (let [left (long (check-io (c-compress-stream2 ctx out-struct in op)))
-                         n (long (ffi/read out-struct :size_t pos-offset))]
+                         n (long (ffi/read out-struct pos-place))]
                      (when (pos? n)
                        (.write out ^bytes (ffi/read-array dst :byte n) 0 (int n)))
                      (when (if (= op-continue op) (input-left? in) (pos? left))
@@ -306,7 +303,7 @@
                    (let [size (min (long len) (long stream-buffer-size))]
                      (set-output! out size)
                      (let [hint (long (check-io (c-decompress-stream ctx out in-struct)))
-                           n (long (ffi/read out :size_t pos-offset))]
+                           n (long (ffi/read out pos-place))]
                        (reset! in-frame? (pos? hint))
                        (reset! pending? (and (pos? hint) (= n size)))
                        (when (pos? n)
@@ -364,18 +361,14 @@
      (try
        (set-decompress-opts ctx opts)
        (with-open [arena (ffi/confined-arena)]
-         (let [src (ffi/alloc arena (max 1 size))
+         (let [src (ffi/alloc-from arena [:array :byte] bs)
                dst (ffi/alloc arena block-size)
-               in (ffi/alloc arena buffer-struct-size 8)
-               out (ffi/alloc arena buffer-struct-size 8)]
-           (ffi/write-array src :byte bs)
-           (ffi/write in :pointer src)
-           (ffi/write out :pointer dst)
-           (set-input! in size)
+               in (ffi/alloc-from arena buffer {:data src :size size})
+               out (ffi/alloc-from arena buffer {:data dst})]
            (loop []
              (set-output! out block-size)
              (let [hint (long (check (c-decompress-stream ctx out in)))
-                   n (long (ffi/read out :size_t pos-offset))]
+                   n (long (ffi/read out pos-place))]
                (when (and max-size (> (+ (.size result) n) (long max-size)))
                  (throw (ex-info (str "zstd: output is larger than :max-size " max-size)
                                  {:max-size max-size})))

@@ -46,7 +46,7 @@ Returns `data` compressed as one zstd frame in a byte array.
     The default depends on the level and is at most 23, which is 8 MB.
     To decompress data with a value above 27, set `:window-log-max`.
   - `:checksum`: if true, adds a checksum of the content. false by default.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L158-L184">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L156-L181">Source</a></sub></p>
 
 ## <a name="babashka.zstd/decompress">`decompress`</a>
 ``` clojure
@@ -68,7 +68,7 @@ Returns the decompressed content of `bs` in a byte array.
     Throws an ex-info if the output is larger.
   - `:window-log-max`: the largest window size to accept as a power of 2, from
     10 to 31. 27 by default, which is 128 MB.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L344-L388">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L341-L381">Source</a></sub></p>
 
 ## <a name="babashka.zstd/input-stream">`input-stream`</a>
 ``` clojure
@@ -97,7 +97,7 @@ Returns a java.io.InputStream that reads zstd compressed data from `in`.
     10 to 31. 27 by default, which is 128 MB.
     A frame can make the reader allocate a window of this size.
     For data from HTTP, 23 is enough.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L269-L342">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L266-L339">Source</a></sub></p>
 
 ## <a name="babashka.zstd/output-stream">`output-stream`</a>
 ``` clojure
@@ -130,4 +130,4 @@ Returns a java.io.OutputStream that writes zstd compressed data to `out`.
     HTTP does not allow a larger window.
     To decompress data with a value above 27, set `:window-log-max`.
   - `:checksum`: if true, adds a checksum of the content. false by default.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L186-L267">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L183-L264">Source</a></sub></p>
