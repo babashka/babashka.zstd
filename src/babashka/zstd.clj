@@ -198,6 +198,7 @@
     A higher level takes more time and usually returns fewer bytes.
   - `:window-log`: the maximum window size as a power of 2, from 10 to 31.
     The default depends on the level and is at most 23, which is 8 MB.
+    To decompress data with a value above 27, set `:window-log-max`.
   - `:checksum`: if true, adds a checksum of the content. false by default."
   ([data] (compress data nil))
   ([data opts]
@@ -237,6 +238,7 @@
   - `:window-log`: the maximum window size as a power of 2, from 10 to 31.
     The default depends on the level and is at most 23, which is 8 MB.
     HTTP does not allow a larger window.
+    To decompress data with a value above 27, set `:window-log-max`.
   - `:checksum`: if true, adds a checksum of the content. false by default."
   (^OutputStream [out] (output-stream out nil))
   (^OutputStream [^OutputStream out opts]
@@ -305,6 +307,10 @@
   Throws an EOFException if in ends before the end of a frame, after returning
   the data before it.
   Throws an IOException if the data is not valid.
+
+  A small input can decompress to a very large output.
+  The stream does not limit the output size.
+  For data from an untrusted source, limit the number of bytes you read.
 
   Closing the stream closes in and frees native memory.
 
