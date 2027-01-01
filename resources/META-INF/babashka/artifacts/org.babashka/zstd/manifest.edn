@@ -1,0 +1,61 @@
+{:artifacts
+ [{:os :macos,
+   :arch :aarch64,
+   :url
+   "https://github.com/babashka/babashka.zstd/releases/download/native-1.6.0-1/zstd-1.6.0-1-macos-aarch64.zip",
+   :sha256
+   "c117ecd14ee9dc234eecf2ca462d78bbe29c5091fe16c816bac08f67c654b4a7",
+   :file "zstd-1.6.0-1-macos-aarch64/lib/libzstd.dylib"}
+  {:os :macos,
+   :arch :x86_64,
+   :url
+   "https://github.com/babashka/babashka.zstd/releases/download/native-1.6.0-1/zstd-1.6.0-1-macos-x86_64.zip",
+   :sha256
+   "9ef11cb077b61ebaa3a4a67878d3ad286933359b0fda4aae4b89235fa893a5e0",
+   :file "zstd-1.6.0-1-macos-x86_64/lib/libzstd.dylib"}
+  {:os :linux,
+   :arch :aarch64,
+   :libc :glibc,
+   :url
+   "https://github.com/babashka/babashka.zstd/releases/download/native-1.6.0-1/zstd-1.6.0-1-linux-aarch64-glibc.zip",
+   :sha256
+   "2b5f76fa377b229af8ab4fade68482f137381b0afe7be5c284e0796c9bdd6506",
+   :file "zstd-1.6.0-1-linux-aarch64-glibc/lib/libzstd.so"}
+  {:os :linux,
+   :arch :x86_64,
+   :libc :glibc,
+   :url
+   "https://github.com/babashka/babashka.zstd/releases/download/native-1.6.0-1/zstd-1.6.0-1-linux-x86_64-glibc.zip",
+   :sha256
+   "a869925b3b55c83e21a8ea4a8a32c3224c97deb5cc2807eea31edf10056f7779",
+   :file "zstd-1.6.0-1-linux-x86_64-glibc/lib/libzstd.so"}
+  {:os :linux,
+   :arch :aarch64,
+   :libc :musl,
+   :url
+   "https://github.com/babashka/babashka.zstd/releases/download/native-1.6.0-1/zstd-1.6.0-1-linux-aarch64-musl.zip",
+   :sha256
+   "a421e8fa80bfdf7b18048d694748c55ca93678a24289d403f6c71d276f19f8fa",
+   :file "zstd-1.6.0-1-linux-aarch64-musl/lib/libzstd.so"}
+  {:os :linux,
+   :arch :x86_64,
+   :libc :musl,
+   :url
+   "https://github.com/babashka/babashka.zstd/releases/download/native-1.6.0-1/zstd-1.6.0-1-linux-x86_64-musl.zip",
+   :sha256
+   "e5446204f5be86099885e05048e6db03ddc0e324d9e1f98bc4994a5a2761913a",
+   :file "zstd-1.6.0-1-linux-x86_64-musl/lib/libzstd.so"}
+  {:os :windows,
+   :arch :x86_64,
+   :url
+   "https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-v1.6.0-win64.zip",
+   :sha256
+   "d1b4337932739f4dca65c9e98517d1dc6724d6f378dfff2ebb0ead81b9e6d4f2",
+   :file "zstd-v1.6.0-win64/dll/libzstd.dll"}
+  {:os :windows,
+   :arch :aarch64,
+   :url
+   "https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-v1.6.0-win-arm64.zip",
+   :sha256
+   "e9c300262f6c37a7540713c99f032a6b85b6899b52d5c1ca785c1cfd8759b510",
+   :file "zstd-v1.6.0-win-arm64/dll/libzstd.dll"}]}

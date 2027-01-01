@@ -80,7 +80,7 @@ The namespace `babashka.zstd` has four functions:
 | `:max-size` | decompress | throw if the output is larger, in bytes | no limit |
 | `:window-log-max` | decompress, input-stream | reject a frame with a larger window | 27, from libzstd |
 
-An unknown option throws. Options are a trailing map, as in babashka.sqlite.
+Options are a trailing map, as in babashka.sqlite.
 
 ### Usage
 

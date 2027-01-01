@@ -10,10 +10,14 @@
 (def basis (b/create-basis {:project "deps.edn"}))
 (def jar-file (format "target/%s-%s.jar" (name lib) version))
 
+(def manifest "resources/META-INF/babashka/artifacts/org.babashka/zstd/manifest.edn")
+
 (defn clean [_]
   (b/delete {:path "target"}))
 
 (defn jar [opts]
+  (when-not (.exists (b/resolve-path manifest))
+    (throw (ex-info (str "Missing " manifest ", run bb native:download-manifest") {:babashka/exit 1})))
   (when (:verbose opts)
     (println "Building jar..."))
   (clean nil)

@@ -38,11 +38,11 @@ jobs:
         with:
           cli: latest
 
-      # a static bb on Linux cannot load a library
+      # a fully static bb cannot load a library, the arm64 bb links glibc dynamically
       - name: Install babashka
         run: |
           curl -sO https://raw.githubusercontent.com/babashka/babashka/master/install
-          if [ "$RUNNER_OS" = "Linux" ]; then dynamic=--dynamic; fi
+          if [ "$RUNNER_OS-$RUNNER_ARCH" = "Linux-X64" ]; then dynamic=--dynamic; fi
           bash install --dir "$RUNNER_TEMP" $dynamic
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 

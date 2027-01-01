@@ -8,14 +8,14 @@
 
   Compress and decompress a stream:
 
+      (require '[clojure.java.io :as io])
       (with-open [out (zstd/output-stream (io/output-stream \"data.zst\"))]
         (io/copy (io/file \"data\") out))
       (with-open [in (zstd/input-stream (io/input-stream \"data.zst\"))]
         (slurp in))"
   (:require
    [babashka.artifact :as artifact]
-   [babashka.ffi :as ffi :refer [defcfn]]
-   [clojure.string :as str])
+   [babashka.ffi :as ffi :refer [defcfn]])
   (:import
    [java.io ByteArrayOutputStream EOFException InputStream IOException OutputStream]
    [java.util Arrays]))
@@ -27,8 +27,6 @@
                           (artifact/file 'org.babashka/zstd)))))
 
 (defcfn ^:private c-error-name {:library lib} "ZSTD_getErrorName" [:size_t] :string)
-(defcfn ^:private c-min-level {:library lib} "ZSTD_minCLevel" [] :int)
-(defcfn ^:private c-max-level {:library lib} "ZSTD_maxCLevel" [] :int)
 (defcfn ^:private c-compress-bound {:library lib} "ZSTD_compressBound" [:size_t] :size_t)
 (defcfn ^:private c-create-cctx {:library lib} "ZSTD_createCCtx" [] :pointer)
 (defcfn ^:private c-free-cctx {:library lib} "ZSTD_freeCCtx" [:pointer] :size_t)
@@ -77,35 +75,6 @@
     (throw (IOException. (str "zstd: " message)))
     (long result)))
 
-(defn- invalid [k v expected]
-  (throw (ex-info (str "Invalid " k ", expected " expected ": " (pr-str v)) {:option k :value v})))
-
-(defn- check-keys [opts allowed]
-  (when-not (or (nil? opts) (map? opts))
-    (throw (ex-info (str "Options must be a map: " (pr-str opts)) {:options opts})))
-  (doseq [k (keys opts)]
-    (when-not (contains? allowed k)
-      (throw (ex-info (str "Unknown option " (pr-str k) ", expected one of "
-                           (str/join ", " (sort allowed)))
-                      {:option k})))))
-
-(defn- check-int [opts k lo hi]
-  (when-some [v (get opts k)]
-    (when-not (and (int? v) (<= lo v hi))
-      (invalid k v (str "an integer from " lo " to " hi)))))
-
-(defn- check-compress-opts [opts]
-  (check-keys opts #{:level :window-log :checksum})
-  (check-int opts :level (c-min-level) (c-max-level))
-  (check-int opts :window-log 10 31)
-  (when-not (contains? #{nil true false} (:checksum opts))
-    (invalid :checksum (:checksum opts) "true or false")))
-
-(defn- check-decompress-opts [opts allowed]
-  (check-keys opts allowed)
-  (check-int opts :window-log-max 10 31)
-  (check-int opts :max-size 0 Long/MAX_VALUE))
-
 (defn- set-compress-opts [ctx {:keys [level window-log checksum]}]
   (when level
     (check (c-cctx-set ctx c-level level)))
@@ -135,7 +104,8 @@
         live? (atom true)
         free! (fn [ctx]
                 (locking lock
-                  (when (compare-and-set! live? true false)
+                  (when @live?
+                    (reset! live? false)
                     (try (free ctx)
                          (finally (.close ^java.lang.AutoCloseable arena))))))
         ctx (try (ffi/reinterpret (create-ctx create) 1 (ffi/auto-arena) free!)
@@ -167,6 +137,7 @@
   (ffi/write out :size_t size size-offset)
   (ffi/write out :size_t 0 pos-offset))
 
+;; copies twice, see https://github.com/babashka/ffi/issues/62
 (defn- write-slice! [src ^bytes bs off n]
   (let [off (int off)
         n (int n)]
@@ -179,29 +150,26 @@
     (throw (IndexOutOfBoundsException.
             (str "offset " off ", length " len ", array length " (alength bs))))))
 
-(defn- class-name [x]
-  (if (nil? x) "nil" (.getName (class x))))
-
 (defn- ->bytes ^bytes [data]
-  (cond (bytes? data) data
-        (string? data) (.getBytes ^String data "UTF-8")
-        :else (throw (ex-info (str "Expected a byte array or a string, got " (class-name data))
-                              {:data data}))))
+  (if (string? data)
+    (.getBytes ^String data "UTF-8")
+    data))
 
 (defn compress
-  "Returns data compressed as one zstd frame in a byte array.
-  data is a byte array, or a string that is encoded as UTF-8.
+  "Returns `data` compressed as one zstd frame in a byte array.
+  `data` is a byte array, or a string that is encoded as UTF-8.
 
   Options:
 
   - `:level`: the compression level, 3 by default.
+    The maximum is 22.
     A higher level takes more time and usually returns fewer bytes.
   - `:window-log`: the maximum window size as a power of 2, from 10 to 31.
     The default depends on the level and is at most 23, which is 8 MB.
+    To decompress data with a value above 27, set `:window-log-max`.
   - `:checksum`: if true, adds a checksum of the content. false by default."
   ([data] (compress data nil))
   ([data opts]
-   (check-compress-opts opts)
    (let [bs (->bytes data)
          size (alength bs)
          ctx (create-ctx c-create-cctx)]
@@ -216,14 +184,14 @@
        (finally (c-free-cctx ctx))))))
 
 (defn output-stream
-  "Returns a java.io.OutputStream that writes zstd compressed data to out.
+  "Returns a java.io.OutputStream that writes zstd compressed data to `out`.
 
-  Flushing the stream writes everything so far to out and flushes out.
+  Flushing the stream writes everything so far to `out` and flushes `out`.
   The reader can decompress it without waiting for more.
   Later data still compresses against earlier data.
   Flush once per message, since each flush adds a few bytes.
 
-  Closing the stream ends the zstd frame, closes out and frees native memory.
+  Closing the stream ends the zstd frame, closes `out` and frees native memory.
   Writing to a closed stream throws an IOException.
 
   An open stream at level 3 allocates up to 4 MB of native memory.
@@ -233,14 +201,15 @@
   Options:
 
   - `:level`: the compression level, 3 by default.
+    The maximum is 22.
     A higher level takes more time and memory and usually writes fewer bytes.
   - `:window-log`: the maximum window size as a power of 2, from 10 to 31.
     The default depends on the level and is at most 23, which is 8 MB.
     HTTP does not allow a larger window.
+    To decompress data with a value above 27, set `:window-log-max`.
   - `:checksum`: if true, adds a checksum of the content. false by default."
   (^OutputStream [out] (output-stream out nil))
   (^OutputStream [^OutputStream out opts]
-   (check-compress-opts opts)
    (let [state (native-state c-create-cctx c-free-cctx #(set-compress-opts % opts))
          {:keys [ctx src dst in lock live? free!]} state
          out-struct (:out state)
@@ -298,15 +267,19 @@
                       (finally (.close out))))))))))))
 
 (defn input-stream
-  "Returns a java.io.InputStream that reads zstd compressed data from in.
+  "Returns a java.io.InputStream that reads zstd compressed data from `in`.
   Reads several frames in a row as one stream.
 
   A read returns data as soon as it can be decompressed.
-  Throws an EOFException if in ends before the end of a frame, after returning
+  Throws an EOFException if `in` ends before the end of a frame, after returning
   the data before it.
   Throws an IOException if the data is not valid.
 
-  Closing the stream closes in and frees native memory.
+  A small input can decompress to a very large output.
+  The stream does not limit the output size.
+  For data from an untrusted source, limit the number of bytes you read.
+
+  Closing the stream closes `in` and frees native memory.
 
   Options:
 
@@ -316,7 +289,6 @@
     For data from HTTP, 23 is enough."
   (^InputStream [in] (input-stream in nil))
   (^InputStream [^InputStream in opts]
-   (check-decompress-opts opts #{:window-log-max})
    (let [state (native-state c-create-dctx c-free-dctx #(set-decompress-opts % opts))
          {:keys [ctx src dst out lock live? free!]} state
          in-struct (:in state)
@@ -338,6 +310,7 @@
                        (reset! in-frame? (pos? hint))
                        (reset! pending? (and (pos? hint) (= n size)))
                        (when (pos? n)
+                         ;; copies twice, see https://github.com/babashka/ffi/issues/61
                          (System/arraycopy (ffi/read-array dst :byte n) 0 b (int off) (int n)))
                        n)))
          read! (fn [b off len]
@@ -369,9 +342,9 @@
               (finally (free!))))))))
 
 (defn decompress
-  "Returns the decompressed content of bs in a byte array.
-  bs is a byte array with one or more zstd frames.
-  Throws an ex-info if bs is not valid or not complete.
+  "Returns the decompressed content of `bs` in a byte array.
+  `bs` is a byte array with one or more zstd frames.
+  Throws an ex-info if `bs` is not valid or not complete.
 
   A small input can decompress to a very large output.
   Set `:max-size` for data from an untrusted source.
@@ -384,9 +357,6 @@
     10 to 31. 27 by default, which is 128 MB."
   ([bs] (decompress bs nil))
   ([bs opts]
-   (check-decompress-opts opts #{:max-size :window-log-max})
-   (when-not (bytes? bs)
-     (throw (ex-info (str "Expected a byte array, got " (class-name bs)) {:data bs})))
    (let [max-size (:max-size opts)
          size (alength ^bytes bs)
          result (ByteArrayOutputStream.)
