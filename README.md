@@ -1,5 +1,8 @@
 # babashka.zstd
 
+[![Clojars Project](https://img.shields.io/clojars/v/org.babashka/zstd.svg)](https://clojars.org/org.babashka/zstd)
+[![bb compatible](https://raw.githubusercontent.com/babashka/babashka/master/logo/badge.svg)](https://book.babashka.org#badges)
+
 [Zstandard](https://facebook.github.io/zstd/) compression for
 [babashka](https://github.com/babashka/babashka) and Clojure on the JVM, built on
 [babashka.ffi](https://github.com/babashka/ffi).
