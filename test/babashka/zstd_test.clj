@@ -118,7 +118,8 @@
       (aset-byte frame 500 (unchecked-byte (inc (aget frame 500))))
       (is (:error (error-data #(zstd/decompress frame))))))
   (testing "a string throws"
-    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Expected a byte array" (zstd/decompress "a")))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Expected a byte array"
+                          #_{:clj-kondo/ignore [:type-mismatch]} (zstd/decompress "a")))))
 
 (deftest flush-test
   (let [baos (ByteArrayOutputStream.)
