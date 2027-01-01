@@ -38,11 +38,11 @@ jobs:
         with:
           cli: latest
 
-      # a static bb on Linux cannot load a library
+      # a static bb cannot load a library, and Linux arm64 has only a static bb
       - name: Install babashka
         run: |
           curl -sO https://raw.githubusercontent.com/babashka/babashka/master/install
-          if [ "$RUNNER_OS" = "Linux" ]; then dynamic=--dynamic; fi
+          if [ "$RUNNER_OS-$RUNNER_ARCH" = "Linux-X64" ]; then dynamic=--dynamic; fi
           bash install --dir "$RUNNER_TEMP" $dynamic
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
@@ -51,7 +51,7 @@ jobs:
       - run: bb native:test --jvm ${{ matrix.args }}
 
       - run: bb native:test ${{ matrix.args }}
-        if: ${{ !endsWith(matrix.platform, 'musl') }}
+        if: ${{ !endsWith(matrix.platform, 'musl') && matrix.platform != 'linux-aarch64-glibc' }}
 
       - uses: actions/upload-artifact@v7
         with:
