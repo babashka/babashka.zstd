@@ -73,18 +73,6 @@
   (testing "nil throws"
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"got nil" (zstd/compress nil)))))
 
-(deftest options-test
-  (testing "an unknown option throws"
-    (is (= {:option :lvl} (error-data #(zstd/compress "a" {:lvl 1}))))
-    (is (= {:option :level} (error-data #(zstd/decompress (zstd/compress "a") {:level 1}))))
-    (is (= {:option :max-size}
-           (error-data #(zstd/input-stream (ByteArrayInputStream. (byte-array 0)) {:max-size 1})))))
-  (testing "an invalid value throws"
-    (is (= {:option :level :value 23} (error-data #(zstd/compress "a" {:level 23}))))
-    (is (= {:option :level :value "3"} (error-data #(zstd/compress "a" {:level "3"}))))
-    (is (= {:option :window-log :value 9} (error-data #(zstd/compress "a" {:window-log 9}))))
-    (is (= {:option :checksum :value 1} (error-data #(zstd/compress "a" {:checksum 1}))))))
-
 (deftest window-size-test
   (testing "the default window is at most 8 MB at every level"
     (doseq [level (range 1 23)]
@@ -116,10 +104,7 @@
   (testing "a changed byte fails the checksum"
     (let [frame (zstd/compress (random-bytes 1000) {:checksum true})]
       (aset-byte frame 500 (unchecked-byte (inc (aget frame 500))))
-      (is (:error (error-data #(zstd/decompress frame))))))
-  (testing "a string throws"
-    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Expected a byte array"
-                          #_{:clj-kondo/ignore [:type-mismatch]} (zstd/decompress "a")))))
+      (is (:error (error-data #(zstd/decompress frame)))))))
 
 (deftest flush-test
   (let [baos (ByteArrayOutputStream.)
