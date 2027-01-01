@@ -1,9 +1,9 @@
 # Table of contents
 -  [`babashka.zstd`](#babashka.zstd)  - Zstandard compression.
-    -  [`compress`](#babashka.zstd/compress) - Returns data compressed as one zstd frame in a byte array.
-    -  [`decompress`](#babashka.zstd/decompress) - Returns the decompressed content of bs in a byte array.
-    -  [`input-stream`](#babashka.zstd/input-stream) - Returns a java.io.InputStream that reads zstd compressed data from in.
-    -  [`output-stream`](#babashka.zstd/output-stream) - Returns a java.io.OutputStream that writes zstd compressed data to out.
+    -  [`compress`](#babashka.zstd/compress) - Returns <code>data</code> compressed as one zstd frame in a byte array.
+    -  [`decompress`](#babashka.zstd/decompress) - Returns the decompressed content of <code>bs</code> in a byte array.
+    -  [`input-stream`](#babashka.zstd/input-stream) - Returns a java.io.InputStream that reads zstd compressed data from <code>in</code>.
+    -  [`output-stream`](#babashka.zstd/output-stream) - Returns a java.io.OutputStream that writes zstd compressed data to <code>out</code>.
 
 -----
 # <a name="babashka.zstd">babashka.zstd</a>
@@ -18,6 +18,7 @@ Zstandard compression.
 
   Compress and decompress a stream:
 
+      (require '[clojure.java.io :as io])
       (with-open [out (zstd/output-stream (io/output-stream "data.zst"))]
         (io/copy (io/file "data") out))
       (with-open [in (zstd/input-stream (io/input-stream "data.zst"))]
@@ -33,8 +34,8 @@ Zstandard compression.
 ```
 Function.
 
-Returns data compressed as one zstd frame in a byte array.
-  data is a byte array, or a string that is encoded as UTF-8.
+Returns `data` compressed as one zstd frame in a byte array.
+  `data` is a byte array, or a string that is encoded as UTF-8.
 
   Options:
 
@@ -45,7 +46,7 @@ Returns data compressed as one zstd frame in a byte array.
     The default depends on the level and is at most 23, which is 8 MB.
     To decompress data with a value above 27, set `:window-log-max`.
   - `:checksum`: if true, adds a checksum of the content. false by default.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L160-L186">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L158-L184">Source</a></sub></p>
 
 ## <a name="babashka.zstd/decompress">`decompress`</a>
 ``` clojure
@@ -54,9 +55,9 @@ Returns data compressed as one zstd frame in a byte array.
 ```
 Function.
 
-Returns the decompressed content of bs in a byte array.
-  bs is a byte array with one or more zstd frames.
-  Throws an ex-info if bs is not valid or not complete.
+Returns the decompressed content of `bs` in a byte array.
+  `bs` is a byte array with one or more zstd frames.
+  Throws an ex-info if `bs` is not valid or not complete.
 
   A small input can decompress to a very large output.
   Set `:max-size` for data from an untrusted source.
@@ -67,7 +68,7 @@ Returns the decompressed content of bs in a byte array.
     Throws an ex-info if the output is larger.
   - `:window-log-max`: the largest window size to accept as a power of 2, from
     10 to 31. 27 by default, which is 128 MB.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L346-L390">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L344-L388">Source</a></sub></p>
 
 ## <a name="babashka.zstd/input-stream">`input-stream`</a>
 ``` clojure
@@ -76,11 +77,11 @@ Returns the decompressed content of bs in a byte array.
 ```
 Function.
 
-Returns a java.io.InputStream that reads zstd compressed data from in.
+Returns a java.io.InputStream that reads zstd compressed data from `in`.
   Reads several frames in a row as one stream.
 
   A read returns data as soon as it can be decompressed.
-  Throws an EOFException if in ends before the end of a frame, after returning
+  Throws an EOFException if `in` ends before the end of a frame, after returning
   the data before it.
   Throws an IOException if the data is not valid.
 
@@ -88,7 +89,7 @@ Returns a java.io.InputStream that reads zstd compressed data from in.
   The stream does not limit the output size.
   For data from an untrusted source, limit the number of bytes you read.
 
-  Closing the stream closes in and frees native memory.
+  Closing the stream closes `in` and frees native memory.
 
   Options:
 
@@ -96,7 +97,7 @@ Returns a java.io.InputStream that reads zstd compressed data from in.
     10 to 31. 27 by default, which is 128 MB.
     A frame can make the reader allocate a window of this size.
     For data from HTTP, 23 is enough.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L271-L344">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L269-L342">Source</a></sub></p>
 
 ## <a name="babashka.zstd/output-stream">`output-stream`</a>
 ``` clojure
@@ -105,14 +106,14 @@ Returns a java.io.InputStream that reads zstd compressed data from in.
 ```
 Function.
 
-Returns a java.io.OutputStream that writes zstd compressed data to out.
+Returns a java.io.OutputStream that writes zstd compressed data to `out`.
 
-  Flushing the stream writes everything so far to out and flushes out.
+  Flushing the stream writes everything so far to `out` and flushes `out`.
   The reader can decompress it without waiting for more.
   Later data still compresses against earlier data.
   Flush once per message, since each flush adds a few bytes.
 
-  Closing the stream ends the zstd frame, closes out and frees native memory.
+  Closing the stream ends the zstd frame, closes `out` and frees native memory.
   Writing to a closed stream throws an IOException.
 
   An open stream at level 3 allocates up to 4 MB of native memory.
@@ -129,4 +130,4 @@ Returns a java.io.OutputStream that writes zstd compressed data to out.
     HTTP does not allow a larger window.
     To decompress data with a value above 27, set `:window-log-max`.
   - `:checksum`: if true, adds a checksum of the content. false by default.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L188-L269">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L186-L267">Source</a></sub></p>
