@@ -51,7 +51,7 @@
        (catch clojure.lang.ExceptionInfo e (ex-data e))))
 
 (deftest round-trip-test
-  (doseq [size [0 1 1000 32767 32768 32769 131071 131072 131073 500000]
+  (doseq [size [0 1 1000 4095 4096 4097 32767 32768 32769 131071 131072 131073 500000]
           [kind bs] {:random (random-bytes size)
                      :repeated (byte-array size (byte 7))}]
     (testing (str kind " " size)
@@ -93,6 +93,11 @@
       (is (= {:max-size 299999} (error-data #(zstd/decompress frame {:max-size 299999}))))))
   (testing "several frames decompress as one"
     (is (= "ab" (text (zstd/decompress (concat-bytes (zstd/compress "a") (zstd/compress "b")))))))
+  (testing "a large frame after a small or empty frame decompresses"
+    (let [bs (random-bytes 500000)]
+      (doseq [small ["" "a"]]
+        (is (same? (concat-bytes (utf8 small) bs)
+                   (zstd/decompress (concat-bytes (zstd/compress small) (zstd/compress bs))))))))
   (testing "invalid input throws"
     (is (:error (error-data #(zstd/decompress (utf8 "this is not zstd"))))))
   (testing "truncated input throws"
