@@ -2,8 +2,8 @@
 -  [`babashka.zstd`](#babashka.zstd)  - Zstandard compression.
     -  [`compress`](#babashka.zstd/compress) - Returns <code>data</code> compressed as one zstd frame in a byte array.
     -  [`decompress`](#babashka.zstd/decompress) - Returns the decompressed content of <code>bs</code> in a byte array.
-    -  [`input-stream`](#babashka.zstd/input-stream) - Returns a java.io.InputStream that reads zstd compressed data from <code>in</code>.
-    -  [`output-stream`](#babashka.zstd/output-stream) - Returns a java.io.OutputStream that writes zstd compressed data to <code>out</code>.
+    -  [`input-stream`](#babashka.zstd/input-stream) - Returns a <code>java.io.InputStream</code> that reads zstd compressed data from <code>in</code>.
+    -  [`output-stream`](#babashka.zstd/output-stream) - Returns a <code>java.io.OutputStream</code> that writes zstd compressed data to <code>out</code>.
 
 -----
 # <a name="babashka.zstd">babashka.zstd</a>
@@ -57,7 +57,7 @@ Function.
 
 Returns the decompressed content of `bs` in a byte array.
   `bs` is a byte array with one or more zstd frames.
-  Throws an ex-info if `bs` is not valid or not complete.
+  Throws an `ex-info` if `bs` is not valid or not complete.
 
   A small input can decompress to a very large output.
   Set `:max-size` for data from an untrusted source.
@@ -65,10 +65,10 @@ Returns the decompressed content of `bs` in a byte array.
   Options:
 
   - `:max-size`: the largest output to return, in bytes. No limit by default.
-    Throws an ex-info if the output is larger.
+    Throws an `ex-info` if the output is larger.
   - `:window-log-max`: the largest window size to accept as a power of 2, from
     10 to 31. 27 by default, which is 128 MB.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L341-L381">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L342-L382">Source</a></sub></p>
 
 ## <a name="babashka.zstd/input-stream">`input-stream`</a>
 ``` clojure
@@ -77,13 +77,13 @@ Returns the decompressed content of `bs` in a byte array.
 ```
 Function.
 
-Returns a java.io.InputStream that reads zstd compressed data from `in`.
+Returns a `java.io.InputStream` that reads zstd compressed data from `in`.
   Reads several frames in a row as one stream.
 
   A read returns data as soon as it can be decompressed.
-  Throws an EOFException if `in` ends before the end of a frame, after returning
+  Throws an `EOFException` if `in` ends before the end of a frame, after returning
   the data before it.
-  Throws an IOException if the data is not valid.
+  Throws an `IOException` if the data is not valid.
 
   A small input can decompress to a very large output.
   The stream does not limit the output size.
@@ -97,7 +97,7 @@ Returns a java.io.InputStream that reads zstd compressed data from `in`.
     10 to 31. 27 by default, which is 128 MB.
     A frame can make the reader allocate a window of this size.
     For data from HTTP, 23 is enough.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L266-L339">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L267-L340">Source</a></sub></p>
 
 ## <a name="babashka.zstd/output-stream">`output-stream`</a>
 ``` clojure
@@ -106,7 +106,7 @@ Returns a java.io.InputStream that reads zstd compressed data from `in`.
 ```
 Function.
 
-Returns a java.io.OutputStream that writes zstd compressed data to `out`.
+Returns a `java.io.OutputStream` that writes zstd compressed data to `out`.
 
   Flushing the stream writes everything so far to `out` and flushes `out`.
   The reader can decompress it without waiting for more.
@@ -114,7 +114,8 @@ Returns a java.io.OutputStream that writes zstd compressed data to `out`.
   Flush once per message, since each flush adds a few bytes.
 
   Closing the stream ends the zstd frame, closes `out` and frees native memory.
-  Writing to a closed stream throws an IOException.
+  If another thread is writing to the stream, close waits for that write.
+  Writing to a closed stream throws an `IOException`.
 
   An open stream at level 3 allocates up to 4 MB of native memory.
   For many open streams, use `:level` 1 and `:window-log` 18, which takes about
@@ -130,4 +131,4 @@ Returns a java.io.OutputStream that writes zstd compressed data to `out`.
     HTTP does not allow a larger window.
     To decompress data with a value above 27, set `:window-log-max`.
   - `:checksum`: if true, adds a checksum of the content. false by default.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L183-L264">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L183-L265">Source</a></sub></p>

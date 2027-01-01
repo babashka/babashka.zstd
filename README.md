@@ -70,7 +70,8 @@ To send events to a client as they happen, write each event to an
 `output-stream` and flush it. Each event compresses against the earlier ones.
 
 Send zstd only if the `Accept-Encoding` header of the request contains `zstd`.
-Some browsers do not support it.
+Some browsers do not support it. Set the `Content-Encoding` header of the response
+to `zstd`, so the client decompresses it.
 
 On a server that gives you an `OutputStream`, wrap it:
 
@@ -82,7 +83,7 @@ On a server that gives you an `OutputStream`, wrap it:
 ```
 
 With [http-kit](https://github.com/http-kit/http-kit), compress into a
-`ByteArrayOutputStream` and send its bytes:
+`ByteArrayOutputStream` and send its bytes after the headers:
 
 ```clojure
 (let [baos (java.io.ByteArrayOutputStream.)
@@ -90,6 +91,9 @@ With [http-kit](https://github.com/http-kit/http-kit), compress into a
       send! (fn []
               (http/send! ch (.toByteArray baos) false)
               (.reset baos))]
+  (http/send! ch {:headers {"Content-Type" "text/event-stream"
+                            "Content-Encoding" "zstd"}}
+              false)
   (doseq [event events]
     (.write out (.getBytes event "UTF-8"))
     (.flush out)
