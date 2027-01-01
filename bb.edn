@@ -15,8 +15,10 @@
            :org.babashka/cli {:coerce {:nses [:symbol] :vars [:symbol]}}}
   test:jvm {:doc "Run the tests on the JVM"
             :task (apply clojure "-M:test" *command-line-args*)}
+  bench {:doc "Compare with zstd-jni on the JVM"
+         :task (clojure "-M:bench")}
   lint {:doc "Run clj-kondo"
-        :task (shell "clj-kondo --lint src test bb build.clj")}
+        :task (shell "clj-kondo --lint src test bench bb build.clj")}
 
   quickdoc {:doc "Generate API.md"
             :extra-deps {io.github.borkdude/quickdoc
