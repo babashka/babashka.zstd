@@ -85,12 +85,22 @@
       (is (thrown? IOException
                    (slurp (zstd/input-stream (ByteArrayInputStream. frame) {:window-log-max 23})))))))
 
+(deftest window-log-max-content-size-test
+  (testing ":window-log-max 17 rejects 300000 bytes with a known content size"
+    (let [bs (random-bytes 300000)
+          frame (zstd/compress bs)]
+      (is (:error (error-data #(zstd/decompress frame {:window-log-max 17}))))
+      (is (same? bs (zstd/decompress frame {:window-log-max 19}))))))
+
 (deftest decompress-test
   (let [frame (zstd/compress (byte-array 300000))]
     (testing ":max-size allows output of that size"
       (is (= 300000 (alength (zstd/decompress frame {:max-size 300000})))))
     (testing ":max-size throws on larger output"
       (is (= {:max-size 299999} (error-data #(zstd/decompress frame {:max-size 299999}))))))
+  (testing ":max-size throws for random data"
+    (is (= {:max-size 499999}
+           (error-data #(zstd/decompress (zstd/compress (random-bytes 500000)) {:max-size 499999})))))
   (testing "several frames decompress as one"
     (is (= "ab" (text (zstd/decompress (concat-bytes (zstd/compress "a") (zstd/compress "b")))))))
   (testing "a large frame after a small or empty frame decompresses"
@@ -108,6 +118,20 @@
     (let [frame (zstd/compress (random-bytes 1000) {:checksum true})]
       (aset-byte frame 500 (unchecked-byte (inc (aget frame 500))))
       (is (:error (error-data #(zstd/decompress frame)))))))
+
+(deftest output-size-test
+  (doseq [[content-size size max-size expected]
+          [[-1 1000 nil 131072]
+           [0 10 nil 4096]
+           [5000 10 nil 5000]
+           [131072 10 nil 131072]
+           [131073 10 nil 131072]
+           [1000000 10000 nil 1000000]
+           [1000001 10000 nil 131072]
+           [1000000 10000 1000000 1000000]
+           [1000000 10000 999999 131072]]]
+    (is (= expected (#'zstd/output-size content-size size max-size))
+        (str [content-size size max-size]))))
 
 (deftest flush-test
   (let [baos (ByteArrayOutputStream.)
