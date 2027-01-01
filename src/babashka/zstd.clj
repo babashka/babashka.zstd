@@ -167,6 +167,7 @@
   (ffi/write out :size_t size size-offset)
   (ffi/write out :size_t 0 pos-offset))
 
+;; copies twice, see https://github.com/babashka/ffi/issues/62
 (defn- write-slice! [src ^bytes bs off n]
   (let [off (int off)
         n (int n)]
@@ -344,6 +345,7 @@
                        (reset! in-frame? (pos? hint))
                        (reset! pending? (and (pos? hint) (= n size)))
                        (when (pos? n)
+                         ;; copies twice, see https://github.com/babashka/ffi/issues/61
                          (System/arraycopy (ffi/read-array dst :byte n) 0 b (int off) (int n)))
                        n)))
          read! (fn [b off len]
