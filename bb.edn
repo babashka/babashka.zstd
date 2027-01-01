@@ -1,0 +1,53 @@
+{:paths ["bb"]
+ :deps {org.babashka/zstd {:local/root "."}
+        io.github.babashka/deps-deploy {:mvn/version "0.0.1"}}
+ :tasks
+ {:requires ([clojure.string :as str]
+             [utils])
+
+  test:bb {:doc "Run the tests on babashka"
+           :extra-paths ["test"]
+           :extra-deps {io.github.cognitect-labs/test-runner
+                        {:git/tag "v0.5.1"
+                         :git/sha "dfb30dd6605cb6c0efc275e1df1736f6e90d4d73"}}
+           :task (exec 'cognitect.test-runner.api/test)
+           :exec-args {:dirs ["test"]}
+           :org.babashka/cli {:coerce {:nses [:symbol] :vars [:symbol]}}}
+  test:jvm {:doc "Run the tests on the JVM"
+            :task (apply clojure "-M:test" *command-line-args*)}
+  lint {:doc "Run clj-kondo"
+        :task (shell "clj-kondo --lint src test bb build.clj")}
+
+  native:build {:doc "Build libzstd for this platform into target/"
+                :exec-fn native/build}
+  native:test {:doc "Run the tests with the archive for this platform. Pass --jvm to test on the JVM"
+               :exec-fn native/run-tests}
+  native:manifest {:doc "Print the manifest for the archives in --dir and a release --tag"
+                   :exec-fn native/manifest}
+  native:release {:doc "Push a tag for version in bb/native.clj. CI builds and releases the binaries"
+                  :exec-fn native/release}
+  native:download-manifest {:doc "Write the manifest of that release to resources/"
+                            :exec-fn native/download-manifest}
+
+  bump-release
+  {:doc "Bump release counter and turn the Unreleased changelog header into the new version"
+   :task (let [old-version (utils/format-version)
+               changelog (slurp "CHANGELOG.md")]
+           (when-not (str/includes? changelog "## Unreleased")
+             (throw (ex-info "CHANGELOG.md has no ## Unreleased header" {})))
+           (utils/bump-version)
+           (let [new-version (utils/format-version)]
+             (spit "CHANGELOG.md" (str/replace-first changelog
+                                                    "## Unreleased"
+                                                    (str "## " new-version)))
+             (spit "README.md" (str/replace (slurp "README.md")
+                                            old-version
+                                            new-version))
+             (shell "git add version.edn README.md CHANGELOG.md")
+             (shell "git commit -m" (str "v" new-version))
+             (shell "git tag" (str "v" new-version))
+             (shell "git push --tags")))}
+
+  publish {:doc "Publish to clojars, then push"
+           :extra-paths ["."]
+           :exec-fn tasks/publish}}}
