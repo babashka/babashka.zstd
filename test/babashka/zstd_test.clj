@@ -85,6 +85,13 @@
       (is (thrown? IOException
                    (slurp (zstd/input-stream (ByteArrayInputStream. frame) {:window-log-max 23})))))))
 
+(deftest window-log-max-content-size-test
+  (testing ":window-log-max 17 rejects 300000 bytes with a known content size"
+    (let [bs (random-bytes 300000)
+          frame (zstd/compress bs)]
+      (is (:error (error-data #(zstd/decompress frame {:window-log-max 17}))))
+      (is (same? bs (zstd/decompress frame {:window-log-max 19}))))))
+
 (deftest decompress-test
   (let [frame (zstd/compress (byte-array 300000))]
     (testing ":max-size allows output of that size"

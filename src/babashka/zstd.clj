@@ -381,7 +381,9 @@
        (set-decompress-opts ctx opts)
        (with-open [arena (ffi/confined-arena)]
          (let [src (ffi/alloc-from arena [:array :byte] bs)
-               dst-size (long (output-size (c-content-size src size) size max-size))
+               ;; zstd ignores the window limit if the content fits in the buffer
+               dst-size (long (cond-> (output-size (c-content-size src size) size max-size)
+                                (:window-log-max opts) (min block-size)))
                dst (ffi/alloc arena dst-size)
                in (ffi/alloc-from arena buffer {:data src :size size})
                out (ffi/alloc-from arena buffer {:data dst})]

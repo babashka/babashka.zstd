@@ -68,7 +68,7 @@ Returns the decompressed content of `bs` in a byte array.
     Throws an `ex-info` if the output is larger.
   - `:window-log-max`: the largest window size to accept as a power of 2, from
     10 to 31. 27 by default, which is 128 MB.
-<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L360-L404">Source</a></sub></p>
+<p><sub><a href="https://github.com/babashka/babashka.zstd/blob/main/src/babashka/zstd.clj#L360-L406">Source</a></sub></p>
 
 ## <a name="babashka.zstd/input-stream">`input-stream`</a>
 ``` clojure
