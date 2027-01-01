@@ -12,6 +12,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         host: [bb, jvm]
+        include:
+          # Temurin does not publish JDK 25 for Windows arm64
+          - os: windows-11-arm
+            host: jvm
+            java: microsoft
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -21,8 +26,12 @@ jobs:
 
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: ${{ matrix.java || 'temurin' }}
           java-version: 25
+
+      - name: Check that Java is arm64
+        if: matrix.os == 'windows-11-arm'
+        run: java -XshowSettings:properties -version 2>&1 | grep 'os.arch = aarch64'
 
       - name: Install unzip (windows)
         if: runner.os == 'Windows'
