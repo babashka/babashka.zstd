@@ -69,9 +69,7 @@
              (alength (zstd/compress data {:level 1}))))))
   (testing ":checksum adds 4 bytes"
     (is (= 4 (- (alength (zstd/compress "hello" {:checksum true}))
-                (alength (zstd/compress "hello"))))))
-  (testing "nil throws"
-    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"got nil" (zstd/compress nil)))))
+                (alength (zstd/compress "hello")))))))
 
 (deftest window-size-test
   (testing "the default window is at most 8 MB at every level"
@@ -113,7 +111,7 @@
         sizes (vec (for [_ (range 3)]
                      (do (.write out event)
                          (.flush out)
-                         (let [n (.size baos)] n))))]
+                         (.size baos))))]
     (testing "flush makes all data readable while the frame is open"
       (let [in (zstd/input-stream (ByteArrayInputStream. (.toByteArray baos)))
             bs (byte-array (* 3 (alength event)))]

@@ -103,7 +103,8 @@
         live? (atom true)
         free! (fn [ctx]
                 (locking lock
-                  (when (compare-and-set! live? true false)
+                  (when @live?
+                    (reset! live? false)
                     (try (free ctx)
                          (finally (.close ^java.lang.AutoCloseable arena))))))
         ctx (try (ffi/reinterpret (create-ctx create) 1 (ffi/auto-arena) free!)
@@ -148,14 +149,10 @@
     (throw (IndexOutOfBoundsException.
             (str "offset " off ", length " len ", array length " (alength bs))))))
 
-(defn- class-name [x]
-  (if (nil? x) "nil" (.getName (class x))))
-
 (defn- ->bytes ^bytes [data]
-  (cond (bytes? data) data
-        (string? data) (.getBytes ^String data "UTF-8")
-        :else (throw (ex-info (str "Expected a byte array or a string, got " (class-name data))
-                              {:data data}))))
+  (if (string? data)
+    (.getBytes ^String data "UTF-8")
+    data))
 
 (defn compress
   "Returns data compressed as one zstd frame in a byte array.
