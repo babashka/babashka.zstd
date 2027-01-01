@@ -38,7 +38,7 @@ jobs:
         with:
           cli: latest
 
-      # a static bb cannot load a library, and Linux arm64 has only a static bb
+      # a fully static bb cannot load a library, the arm64 bb links glibc dynamically
       - name: Install babashka
         run: |
           curl -sO https://raw.githubusercontent.com/babashka/babashka/master/install
@@ -51,7 +51,7 @@ jobs:
       - run: bb native:test --jvm ${{ matrix.args }}
 
       - run: bb native:test ${{ matrix.args }}
-        if: ${{ !endsWith(matrix.platform, 'musl') && matrix.platform != 'linux-aarch64-glibc' }}
+        if: ${{ !endsWith(matrix.platform, 'musl') }}
 
       - uses: actions/upload-artifact@v7
         with:
