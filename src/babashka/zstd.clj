@@ -40,6 +40,8 @@
 (defcfn ^:private c-dctx-set {:library lib} "ZSTD_DCtx_setParameter" [:pointer :int :int] :size_t)
 (defcfn ^:private c-decompress-stream {:library lib} "ZSTD_decompressStream"
   [:pointer :pointer :pointer] :size_t)
+(defcfn ^:private c-content-size {:library lib} "ZSTD_getFrameContentSize"
+  [:pointer :size_t] :int64)
 
 (def ^:private c-level 100)
 (def ^:private c-window-log 101)
@@ -53,6 +55,7 @@
 
 (def ^:private stream-buffer-size 32768)
 (def ^:private block-size 131072)
+(def ^:private min-output-size 4096)
 
 ;; ZSTD_inBuffer and ZSTD_outBuffer
 (def ^:private buffer [:struct [[:data :pointer] [:size :size_t] [:pos :size_t]]])
@@ -339,6 +342,16 @@
          (try (.close in)
               (finally (free!))))))))
 
+(defn- output-size
+  "Returns the output buffer size for the `size` bytes of compressed data in `src`.
+  The size is the content size of the first frame, limited to the range from
+  `min-output-size` to `block-size`, or `block-size` if the content size is unknown."
+  [src size]
+  (let [content-size (long (c-content-size src size))]
+    (if (neg? content-size)
+      block-size
+      (-> content-size (max min-output-size) (min block-size)))))
+
 (defn decompress
   "Returns the decompressed content of `bs` in a byte array.
   `bs` is a byte array with one or more zstd frames.
@@ -363,11 +376,12 @@
        (set-decompress-opts ctx opts)
        (with-open [arena (ffi/confined-arena)]
          (let [src (ffi/alloc-from arena [:array :byte] bs)
-               dst (ffi/alloc arena block-size)
+               dst-size (long (output-size src size))
+               dst (ffi/alloc arena dst-size)
                in (ffi/alloc-from arena buffer {:data src :size size})
                out (ffi/alloc-from arena buffer {:data dst})]
            (loop []
-             (set-output! out block-size)
+             (set-output! out dst-size)
              (let [hint (long (check (c-decompress-stream ctx out in)))
                    n (long (ffi/read out pos-place))]
                (when (and max-size (> (+ (.size result) n) (long max-size)))
@@ -375,7 +389,7 @@
                                  {:max-size max-size})))
                (when (pos? n)
                  (.write result ^bytes (ffi/read-array dst :byte n) 0 (int n)))
-               (cond (or (input-left? in) (and (pos? hint) (= n block-size))) (recur)
+               (cond (or (input-left? in) (and (pos? hint) (= n dst-size))) (recur)
                      (pos? hint) (throw (ex-info "zstd: input ends before the end of a frame"
                                                  {:error "Truncated input"})))))
            (.toByteArray result)))
