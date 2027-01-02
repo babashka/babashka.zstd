@@ -95,7 +95,7 @@
 (defn- create-ctx [create]
   (let [ctx (create)]
     (when (ffi/null? ctx)
-      (throw (ex-info "zstd: cannot allocate a context" {:error "Out of memory"})))
+      (throw (ex-info "zstd: cannot create a context" {})))
     ctx))
 
 (defn- native-state
@@ -225,7 +225,7 @@
                        (.write out ^bytes (ffi/read-array dst :byte n) 0 (int n)))
                      (when (if (= op-continue op) (input-left? in) (pos? left))
                        (recur)))))
-         finish! (fn [op]
+         run-op! (fn [op]
                    (set-input! in 0)
                    (step! op))
          attempt! (fn [f]
@@ -257,13 +257,13 @@
          ([b off len] (write! b off len)))
        (flush []
          (attempt! (fn []
-                     (finish! op-flush)
+                     (run-op! op-flush)
                      (.flush out))))
        (close []
          (locking lock
            (when @live?
              (try
-               (when-not @failed? (finish! op-end))
+               (when-not @failed? (run-op! op-end))
                (finally
                  (try (free!)
                       (finally (.close out))))))))))))
@@ -394,13 +394,15 @@
                (when (and max-size (> (+ (.size result) n) (long max-size)))
                  (throw (ex-info (str "zstd: output is larger than :max-size " max-size)
                                  {:max-size max-size})))
-               (if (and (zero? hint) (not (input-left? in)) (zero? (.size result)))
-                 (ffi/read-array dst :byte n)
-                 (do
-                   (when (pos? n)
-                     (.write result ^bytes (ffi/read-array dst :byte n) 0 (int n)))
-                   (cond (or (input-left? in) (and (pos? hint) (= n dst-size))) (recur)
-                         (pos? hint) (throw (ex-info "zstd: input ends before the end of a frame"
-                                                     {:error "Truncated input"}))
-                         :else (.toByteArray result))))))))
+               (cond (or (input-left? in) (and (pos? hint) (= n dst-size)))
+                     (do (.writeBytes result ^bytes (ffi/read-array dst :byte n))
+                         (recur))
+                     (pos? hint)
+                     (throw (ex-info "zstd: input ends before the end of a frame"
+                                     {:error "Truncated input"}))
+                     (zero? (.size result))
+                     (ffi/read-array dst :byte n)
+                     :else
+                     (do (.writeBytes result ^bytes (ffi/read-array dst :byte n))
+                         (.toByteArray result)))))))
        (finally (c-free-dctx ctx))))))

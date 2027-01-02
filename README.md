@@ -23,7 +23,7 @@ downloads the zstd library for your platform. To use another build of zstd, set
 the `BABASHKA_ZSTD_NATIVE_LIB` environment variable or the
 `babashka.zstd.native-lib` system property to the path of the library.
 
-[API.md](API.md) lists every public var with its arities and docstring.
+See [API.md](API.md) for the API.
 
 ## Compressing a value
 
