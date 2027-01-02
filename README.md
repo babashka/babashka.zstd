@@ -12,7 +12,7 @@
 Add the library to `bb.edn` or `deps.edn`:
 
 ```clojure
-{:deps {org.babashka/zstd {:mvn/version "0.1.0"}}}
+{:deps {org.babashka/zstd {:mvn/version "0.1.1"}}}
 ```
 
 This library requires babashka 1.13.233 or newer, or JDK 25 or newer. On the
